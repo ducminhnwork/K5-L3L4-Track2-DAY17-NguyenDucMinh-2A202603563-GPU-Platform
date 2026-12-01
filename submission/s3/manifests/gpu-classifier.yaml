@@ -1,0 +1,68 @@
+# Tầng quan trọng nhất: GPU classifier. replicas = 2 (tối thiểu) .. 1 (peak tính ở design.yaml)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-classifier
+  labels: {app: gpu-classifier, tier: gpu}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: gpu-classifier}
+  template:
+    metadata:
+      labels: {app: gpu-classifier, tier: gpu}
+    spec:
+      nodeSelector:
+        accelerator: nvidia-t4          # T4 không có MIG, nên dùng GPU nguyên (dedicated)
+      tolerations:
+        - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: gpu-classifier}
+      containers:
+        - name: classifier
+          image: registry.example.com/logix/parcel-classifier:1.0.0   # thay bằng image thật
+          ports:
+            - containerPort: 8080
+          env:
+            - {name: MODEL_PRECISION, value: fp16}
+            - {name: BATCH_SIZE, value: "256"}
+            - {name: BATCH_WAIT_MS, value: "20"}
+          resources:
+            requests: {cpu: "2", memory: 4Gi}
+            limits:
+              nvidia.com/gpu: 1
+              memory: 6Gi
+          startupProbe:                  # cho tối đa ~150s để nạp model (cold start đo ở ① = 0s)
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:                # chỉ trả 200 khi trọng số đã nạp XONG và đã chạy thử một batch khởi động
+            httpGet: {path: /ready, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gpu-classifier
+spec:
+  selector: {app: gpu-classifier}
+  ports:
+    - {port: 80, targetPort: 8080}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gpu-classifier
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: gpu-classifier}

@@ -1,0 +1,45 @@
+# Tầng tính chi phí tuyến (CPU-bound, Python thuần như W1 ở ②): 4 process/pod. Kết quả cache theo (kho, tuyến).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: route-cost
+  labels: {app: route-cost, tier: cpu}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: route-cost}
+  template:
+    metadata:
+      labels: {app: route-cost, tier: cpu}
+    spec:
+      containers:
+        - name: route-cost
+          image: registry.example.com/logix/route-cost:1.0.0           # thay bằng image thật
+          args: ["--processes=4"]          # mỗi process có GIL riêng (xem đường scaling W1 ở ②)
+          ports:
+            - containerPort: 8081
+          resources:
+            requests: {cpu: "4", memory: 1Gi}
+            limits: {cpu: "4", memory: 2Gi}
+          readinessProbe:
+            httpGet: {path: /ready, port: 8081}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8081}
+            periodSeconds: 10
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: route-cost
+spec:
+  scaleTargetRef:
+    name: route-cost
+  minReplicaCount: 2
+  maxReplicaCount: 31
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus.monitoring:9090
+        query: sum(route_cost_queue_depth)
+        threshold: "6"

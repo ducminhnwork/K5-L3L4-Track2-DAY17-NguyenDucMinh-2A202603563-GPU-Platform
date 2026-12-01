@@ -1,0 +1,87 @@
+# Section 3 · phần máy đọc của thiết kế. Giải thích 'vì sao' nằm trong DESIGN.md.
+app:
+  name: LogiX-VN parcel image sorting
+  one_line: Camera trên băng chuyền chụp từng kiện, model ResNet-18 (đúng model ở ①) phân loại ảnh để chọn làn gạt, ở 100× số trạm hiện nay.
+load:
+  peak_rps: 1600.0
+  peak_to_avg: 4
+  slo_p95_ms: 300
+  assumption_why: 'Giả định, chưa đo thật: hiện 1 trạm ≈ 4 ảnh/s trung bình; 100× = 400 ảnh/s trung bình, giờ cao điểm cuối ngày (17h–21h) gấp 4 lần = 1,600 ảnh/s. SLO 300 ms vì từ camera đến cơ cấu gạt
+    băng chuyền ~0.5 m ở tốc độ ~1 m/s: sau ~500 ms kiện đã trôi qua, phải trừ biên cho mạng và gạt.'
+tiers:
+- name: gateway
+  kind: Deployment
+  bound: io
+  load_share: 1.0
+  per_replica_rps: 1030.1
+  target_util: 0.6
+  replicas_min: 2
+  latency_s: 0.07
+  cold_start_s: 8
+  scale_signal: concurrency
+  gpu:
+    type: none
+    per_replica: 0
+    sharing: none
+  replicas_peak: 3
+  in_flight: 112.0
+- name: gpu-classifier
+  kind: Deployment
+  bound: gpu
+  load_share: 1.0
+  per_replica_rps: 30885.68262214915
+  target_util: 0.7
+  replicas_min: 2
+  latency_s: 0.0273
+  cold_start_s: 25.3
+  scale_signal: queue_depth
+  gpu:
+    type: T4
+    per_replica: 1
+    sharing: dedicated
+  replicas_peak: 1
+  in_flight: 43.68
+- name: route-cost
+  kind: Deployment
+  bound: cpu
+  load_share: 0.1
+  per_replica_rps: 8.76
+  target_util: 0.7
+  replicas_min: 2
+  latency_s: 0.2035
+  cold_start_s: 10
+  scale_signal: queue_depth
+  gpu:
+    type: none
+    per_replica: 0
+    sharing: none
+  replicas_peak: 27
+  in_flight: 32.56
+evidence:
+  from_s1:
+    X_gpu_img_s: 30885.68262214915
+    T_cold_s: 0.3008271960000002
+  from_s2:
+    queue_policy_p95_wait_s: 1
+    cpu_policy_p95_wait_s: 160
+cost:
+  gpu_hour_usd: 0.526
+  gpu_hours_per_day_min: 48
+  gpu_hours_per_day_peak: 48
+  usd_per_1k_requests: 0.00176
+failure_modes:
+- what: '17h giờ cao điểm: tải tăng 4× trong vài phút, nhanh hơn cold start 0 s (+25 s kéo image) của pod GPU mới'
+  detect: độ dốc rps của gateway + độ sâu hàng đợi trước tầng GPU vượt λ·T_cold
+  respond: scale theo lịch lên trước 16h45 và giữ headroom ≈ 482 ảnh trong hàng đợi; policy theo hàng đợi (không theo CPU) cho phần còn lại
+- what: node T4 spot bị thu hồi hoặc GPU lỗi (Xid) giữa lúc đang chạy một batch
+  detect: pod chuyển NotReady, DCGM báo Xid, số batch lỗi tăng
+  respond: yêu cầu có parcel_id nên thử lại an toàn (idempotent); PodDisruptionBudget + tối thiểu 2 replica ở 2 vùng; tầng gateway tự thử lại sang replica khác
+- what: bản model mới (fp16/compile) làm dự đoán lệch so với bản fp32 tham chiếu
+  detect: chạy bóng (shadow) 5% lưu lượng, đo tỉ lệ dự đoán khớp; ngưỡng 98% như chốt chặn ở ①
+  respond: canary dừng ở 5% và tự rollback khi khớp < 98%
+- what: 'camera đổi cấu hình hoặc bẩn ống kính: ảnh tối hoặc sai kích thước, model tự tin sai'
+  detect: tỉ lệ ảnh có độ tin cậy < 0.5 và tỉ lệ ảnh sai kích thước theo từng camera
+  respond: đẩy kiện của camera đó sang làn kiểm tra thủ công, báo kỹ thuật viên; không gạt tự động
+- what: cache chi phí tuyến bị cũ sau khi đổi tuyến giữa ngày
+  detect: so mẫu 1% chi phí tính lại với giá trị trong cache; tăng đột biến sai lệch
+  respond: TTL ngắn (5 phút) và xoá cache theo sự kiện đổi tuyến
