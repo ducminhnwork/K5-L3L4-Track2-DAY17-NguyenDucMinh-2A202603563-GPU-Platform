@@ -27,7 +27,7 @@ MEAN, STD = (0.491, 0.482, 0.447), (0.247, 0.243, 0.262)
 
 # ---- switches (one per tag) -------------------------------------------------------------------
 NO_ITEM_SYNC = True      # tag no-item-sync     : keep losses on the GPU, read them once at the end
-CHANNELS_LAST = False     # tag channels-last    : NHWC memory layout
+CHANNELS_LAST = True     # tag channels-last    : NHWC memory layout
 AMP_FP16 = False          # tag amp-fp16         : autocast + GradScaler (train), half weights (inference)
 INFER_BATCH = 16          # tag infer-batch256   : images per inference batch
 PIN_MEMORY = False        # tag pin-memory       : page-locked host memory + non_blocking copies
