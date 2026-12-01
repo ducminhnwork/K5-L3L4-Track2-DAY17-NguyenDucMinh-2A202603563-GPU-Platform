@@ -18,7 +18,7 @@ Dự đoán được commit trước matrix (commit `S2: predictions ...`); file
 | w3_remote_call | async | 3.90× | 3.91× | +0% | đúng (±25%) | Semaphore(n) cho n cuộc gọi chờ cùng lúc trong một thread: gần n× và không tốn spawn, thường là cách rẻ nhất cho IO. |
 
 Thời gian tuần tự đã đo: W1 3.26 s (16 tác vụ), W2 7.31 s (16 tác vụ), W3 5.83 s (96 cuộc gọi).
-Ô nào ghi *lệch* là ô mình đoán sai; lý do nằm ở cột cuối (chi phí spawn cố định, số core thực, băng thông bộ nhớ). Dự đoán sai không bị trừ điểm.
+Hai ô lệch: **w1 processes** (đoán 2.20×, đo 1.65×: chi phí spawn + import cố định ~1 s so với tổng tuần tự 3.26 s ăn mất phần lớn lợi ích, và máy Kaggle có thể chỉ có 2 core vật lý) và **w2 threads** (đoán 3.40×, đo 2.13×: sha256 trên 160 MB × 16 bị giới hạn bởi core vật lý/băng thông bộ nhớ chứ không còn bởi GIL; mình chưa kiểm chứng riêng số core vật lý). Ô nào ghi *lệch* là ô mình đoán sai; lý do nằm ở cột cuối (chi phí spawn cố định, số core thực, băng thông bộ nhớ). Dự đoán sai không bị trừ điểm.
 
 ## 2. Spawn và các lỗi của code gốc
 
@@ -57,7 +57,7 @@ policy `queue` p95 chờ **1.0 s**, 325 worker-giây, chi phí 325.
 
 | seed | T_cold | cpu p95 (s) | cpu worker-s | cpu chi phí | queue p95 (s) | queue worker-s | queue chi phí | cpu/queue |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1919 | 0 | 160.0 | 244 | 31215 | 1.0 | 325 | 325 | ×96.0 |
+| 1919 | 0.3 | 160.0 | 244 | 31215 | 1.0 | 325 | 325 | ×96.0 |
 | 11 | 10 | 170.0 | 254 | 33202 | 3.0 | 560 | 598 | ×55.5 |
 | 11 | 40 | 170.0 | 254 | 33202 | 19.0 | 1045 | 6143 | ×5.4 |
 | 12 | 10 | 177.0 | 261 | 36411 | 2.0 | 540 | 545 | ×66.8 |

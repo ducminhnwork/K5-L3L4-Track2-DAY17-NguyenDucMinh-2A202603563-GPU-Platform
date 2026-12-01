@@ -8,7 +8,7 @@ chính là `lab/s1/pipeline.py` đã đo. Các công tắc nằm đầu file `pi
 ## Nút thắt thấy trước khi sửa (profile baseline)
 
 `python run.py s1 profile --tag baseline` cho mỗi step (trung vị): **chờ dữ liệu 6.9 ms**, **chuyển + tính 17.4 ms**
-(`results/s1/profile_baseline_summary.json`). Phần chờ dữ liệu không lớn hơn phần tính; nút thắt nằm ở chuyển + tính.
+(`results/s1/profile_baseline_summary.json`). Chờ dữ liệu chiếm khoảng 28% mỗi step (6.9 / 24.3 ms) nên không phải phần lớn nhất; nhưng đây là phần CPU làm tuần tự trong lúc GPU rảnh, và phần "chuyển + tính" 17.4 ms cũng chứa việc CPU chuyển `float32` 64×64 lên GPU và `.item()` mỗi step. Mình nghi ba thứ: tiền xử lý PIL trên CPU, đồng bộ `.item()`, và độ chính xác fp32; đo từng thứ một ở bên dưới. Profile này chỉ đo vòng train; vòng inference baseline còn chịu cùng chi phí PIL nên hưởng lợi nhiều hơn.
 
 ## Bảng kết quả
 
@@ -31,11 +31,11 @@ Lượt bị loại (nếu có) nằm trong `results/s1/rejected/` kèm lý do.
 ## Từng lượt: nút thắt thấy → đổi gì → số trước/sau → vì sao
 
 ### `gpu-prep`
-- **Nút thắt mình thấy:** Profile baseline: CPU chuẩn bị dữ liệu chiếm phần lớn mỗi step (xem số chờ dữ liệu bên dưới). `NUM_WORKERS=0` nên mỗi ảnh được PIL phóng 32→64, `ToTensor`, `Normalize` lần lượt trong process chính trong lúc GPU rảnh.
+- **Nút thắt mình thấy:** Profile baseline: mỗi step chờ dữ liệu 6.9 ms (khoảng 28%) trong lúc GPU rảnh. `NUM_WORKERS=0` nên mỗi ảnh được PIL phóng 32→64, `ToTensor`, `Normalize` lần lượt trong process chính trong lúc GPU rảnh.
 - **Đổi gì:** Giữ ảnh dạng `uint8` 32×32 trong bộ nhớ, đưa cả batch lên GPU rồi phóng to (bilinear) và chuẩn hóa trên GPU. Loader không dùng PIL nữa.
 - **Số trước → sau:** train 705 → 1,101 img/s (×1.56); inference 1,652 → 3,488 img/s (×2.11);
   p95 4.3 → 4.5 ms; cold 0.2 → 0.2 s. Kết luận từ số đo: **giúp**.
-- **Vì sao:** Vòng lặp Python từng ảnh trên CPU biến mất. Dữ liệu qua PCIe là `uint8` 32×32 thay vì `float32` 64×64: nhỏ hơn 4×4=16 lần. GPU làm phép phóng/chuẩn hóa song song cho cả batch.
+- **Vì sao:** Vòng lặp Python từng ảnh trên CPU biến mất. Dữ liệu qua PCIe là `uint8` 32×32 thay vì `float32` 64×64: nhỏ hơn 16 lần. Kết quả: train ×1.56 và inference ×2.11, tức đây là thay đổi có tác động lớn thứ hai (sau batch 256). GPU làm phép phóng/chuẩn hóa song song cho cả batch.
 
 ### `no-item-sync`
 - **Nút thắt mình thấy:** Mỗi step gọi `loss.item()`: CPU phải chờ GPU xong step đó mới đi tiếp, nên CPU không xếp trước được kernel của step kế tiếp và GPU có khoảng nghỉ giữa các step.
@@ -63,14 +63,14 @@ Lượt bị loại (nếu có) nằm trong `results/s1/rejected/` kèm lý do.
 - **Đổi gì:** `INFER_BATCH` từ 16 lên 256.
 - **Số trước → sau:** train 1,083 → 1,118 img/s (×1.03); inference 4,796 → 29,317 img/s (×6.11);
   p95 3.5 → 7.6 ms; cold 0.2 → 0.3 s. Kết luận từ số đo: **giúp**.
-- **Vì sao:** Chi phí cố định chia cho 256 ảnh thay vì 16 nên throughput tăng. Đổi lại độ trễ **mỗi batch** (p50/p95) tăng, vì mỗi lần gọi làm nhiều ảnh hơn: đây là đánh đổi throughput và độ trễ khi chọn batch cho một SLO.
+- **Vì sao:** Đây là thay đổi lớn nhất: inference ×6.11. Chi phí cố định chia cho 256 ảnh thay vì 16 nên throughput tăng. Đổi lại độ trễ **mỗi batch** (p50/p95) tăng, vì mỗi lần gọi làm nhiều ảnh hơn: đây là đánh đổi throughput và độ trễ khi chọn batch cho một SLO.
 
 ### `pin-memory`
 - **Nút thắt mình thấy:** Còn lại một nghi vấn: dữ liệu từ bộ nhớ thường sang GPU có phải copy đồng bộ chậm không?
 - **Đổi gì:** Ghim bộ nhớ (`pin_memory`) cho tensor `uint8` và dùng `non_blocking=True`.
 - **Số trước → sau:** train 1,118 → 1,306 img/s (×1.17); inference 29,317 → 29,196 img/s (×1.00);
-  p95 7.6 → 7.7 ms; cold 0.3 → 0.3 s. Kết luận từ số đo: **giúp**.
-- **Vì sao:** Bộ nhớ ghim cho phép DMA bất đồng bộ. Nhưng mỗi batch `uint8` chỉ là 16×3×32×32 = 48 KB (train) hoặc 768 KB (inference batch 256): thời gian chuyển ở mức micro-giây đến vài trăm micro-giây, nhỏ hơn nhiều so với thời gian tính.
+  p95 7.6 → 7.7 ms; cold 0.3 → 0.3 s. Kết luận từ số đo: inference **không đổi** (×1.00), train **giúp** (×1.17).
+- **Vì sao:** Với inference, mỗi batch `uint8` chỉ 768 KB nên thời gian chuyển ở mức vài chục micro-giây: ghim bộ nhớ không có gì để tăng tốc, đúng như số đo (×1.00). Với train mình chưa kiểm chứng riêng nguyên nhân của mức tăng ×1.17; giả thuyết hợp lý là sau khi bỏ `.item()` thì copy `non_blocking` từ bộ nhớ ghim cho phép CPU xếp việc trước và chồng lên tính toán của GPU. Đây là giả thuyết, nhiễu đo cũng có thể góp phần (cudnn-benchmark sau đó train ×0.98).
 
 ### `cudnn-benchmark`
 - **Nút thắt mình thấy:** cuDNN chọn thuật toán tích chập theo heuristic; có thể có thuật toán nhanh hơn cho đúng hình dạng này.
@@ -88,8 +88,9 @@ Lượt bị loại (nếu có) nằm trong `results/s1/rejected/` kèm lý do.
 
 ## Thay đổi không giúp ích
 
-- **`channels-last`**: train ×0.68, inference ×0.74 (tệ hơn). Ở fp32 không có tensor core, nên NHWC không đem lại gì; số đo ở trên là bằng chứng. Nó chỉ phát huy khi kết hợp với `amp-fp16` ở bước sau.
-- **`no-item-sync`**: train ×1.00, inference ×0.99 (không đáng kể). Nếu step đã bị giới hạn bởi tính toán của GPU (không phải bởi việc CPU xếp việc) thì bỏ `.item()` cũng không nhanh hơn.
+- **`channels-last`**: train ×0.68, inference ×0.74 (tệ hơn). Đo được train ×0.68, inference ×0.74: ở fp32 không có tensor core để hưởng NHWC, cuDNN còn phải đổi layout nên chậm hơn. Mình giữ nó trong chuỗi vì ở bước kế tiếp nó đi cùng fp16 (không đo tách riêng nên không khẳng định phần đóng góp của nó ở đó). Nó chỉ phát huy khi kết hợp với `amp-fp16` ở bước sau.
+- **`no-item-sync`**: train ×1.00, inference ×0.99 (không đáng kể). Ở bước này step chưa bị giới hạn bởi việc CPU chờ GPU, nên bỏ `.item()` không nhanh hơn.
+- **`compile`**: train ×0.97, inference ×1.02, nhưng cold start tăng từ 0.3 s lên 13.2 s (×40+); không đưa vào pipeline cuối. Nếu step đã bị giới hạn bởi tính toán của GPU (không phải bởi việc CPU xếp việc) thì bỏ `.item()` cũng không nhanh hơn.
 
 ## Câu hỏi tự kiểm
 - **Nếu chỉ được sửa một thứ**: thứ có tác động lớn nhất trong bảng trên (profile baseline là bằng chứng chọn nó).

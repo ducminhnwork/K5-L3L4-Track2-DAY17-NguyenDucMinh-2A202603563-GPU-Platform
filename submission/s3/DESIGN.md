@@ -15,7 +15,7 @@ Mỗi kiện đi qua băng chuyền, camera chụp một ảnh → **gateway** (
 
 | tầng | loại | bằng chứng |
 |---|---|---|
-| gpu-classifier | GPU-bound | ① baseline bị nghẽn ở **CPU chuẩn bị dữ liệu**: chờ dữ liệu 6.9 ms so với tính 17.4 ms mỗi step. Sau khi chuyển tiền xử lý lên GPU (fp16 + channels_last, batch 256): **30,886 img/s**, p95 7.3 ms/batch (`results/s1.json`). 1 T4 ở peak (≈ $0.53/giờ) so với 27 pod CPU của route-cost (≈ $4.59/giờ). |
+| gpu-classifier | GPU-bound | ① baseline mỗi step chờ dữ liệu 6.9 ms (CPU tiền xử lý) rồi chuyển + tính 17.4 ms; sau khi bỏ nút thắt dữ liệu và sync, inference tăng ×18.7 so với baseline (1,652 → 30,886 img/s). Sau khi chuyển tiền xử lý lên GPU (fp16 + channels_last, batch 256): **30,886 img/s**, p95 7.3 ms/batch (`results/s1.json`). 1 T4 ở peak (≈ $0.53/giờ) so với 27 pod CPU của route-cost (≈ $4.59/giờ). |
 | route-cost | **CPU-bound** | ② W1 (Python thuần) chạy 4.9 tác vụ/s/process; 4 process đạt S(4) = 1.78× (Amdahl s ≈ 0.49, xem FINDINGS). Một pod 4 vCPU ≈ **8.8 req/s** → đây là tầng cần nhiều pod nhất nếu không cache. |
 | gateway | IO-bound | ② W3 (chờ 60 ms): async với n = 4 cho 16.1 cuộc gọi/s mỗi "ô"; một pod giữ 64 ô đồng thời → **1,030 req/s**. |
 
