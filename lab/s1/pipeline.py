@@ -32,7 +32,7 @@ AMP_FP16 = True          # tag amp-fp16         : autocast + GradScaler (train),
 INFER_BATCH = 256          # tag infer-batch256   : images per inference batch
 PIN_MEMORY = True        # tag pin-memory       : page-locked host memory + non_blocking copies
 CUDNN_BENCHMARK = True   # tag cudnn-benchmark  : let cuDNN time its algorithms once
-COMPILE_INFER = True     # tag compile          : torch.compile for inference (cold start grows)
+COMPILE_INFER = False     # tag compile          : torch.compile for inference (cold start grows)
 
 if CUDNN_BENCHMARK:
     torch.backends.cudnn.benchmark = True

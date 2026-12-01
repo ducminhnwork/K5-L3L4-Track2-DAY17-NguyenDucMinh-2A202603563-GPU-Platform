@@ -1,0 +1,11 @@
+{
+  "source": "bench_cudnn-benchmark.json",
+  "gpu": "Tesla T4",
+  "valid": true,
+  "X_gpu_img_s": 30885.68262214915,
+  "batch": 256,
+  "p50_ms": 6.8760999999994965,
+  "p95_ms": 7.317896000017754,
+  "T_cold_s": 0.3008271960000002,
+  "time": 1796136766.1794696
+}
