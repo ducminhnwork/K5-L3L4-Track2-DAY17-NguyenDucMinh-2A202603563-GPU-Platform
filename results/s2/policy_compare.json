@@ -1,0 +1,114 @@
+[
+  {
+    "seed": 1919,
+    "cold_s": 0.3,
+    "cpu": {
+      "p95_wait_s": 160,
+      "worker_seconds": 244.0,
+      "cost": 31215.2,
+      "slo_violation_rate": 0.9533437013996889
+    },
+    "queue": {
+      "p95_wait_s": 1,
+      "worker_seconds": 325.0,
+      "cost": 325.0,
+      "slo_violation_rate": 0.0
+    }
+  },
+  {
+    "seed": 11,
+    "cold_s": 10.0,
+    "cpu": {
+      "p95_wait_s": 170,
+      "worker_seconds": 254.0,
+      "cost": 33202.200000000004,
+      "slo_violation_rate": 0.9361914257228315
+    },
+    "queue": {
+      "p95_wait_s": 3,
+      "worker_seconds": 560.0,
+      "cost": 598.4,
+      "slo_violation_rate": 0.09222333000997009
+    }
+  },
+  {
+    "seed": 11,
+    "cold_s": 40.0,
+    "cpu": {
+      "p95_wait_s": 170,
+      "worker_seconds": 254.0,
+      "cost": 33202.200000000004,
+      "slo_violation_rate": 0.9361914257228315
+    },
+    "queue": {
+      "p95_wait_s": 19,
+      "worker_seconds": 1045.0,
+      "cost": 6143.200000000001,
+      "slo_violation_rate": 0.9152542372881356
+    }
+  },
+  {
+    "seed": 12,
+    "cold_s": 10.0,
+    "cpu": {
+      "p95_wait_s": 177,
+      "worker_seconds": 261.0,
+      "cost": 36410.8,
+      "slo_violation_rate": 0.9467570183930301
+    },
+    "queue": {
+      "p95_wait_s": 2,
+      "worker_seconds": 540.0,
+      "cost": 545.2,
+      "slo_violation_rate": 0.012584704743465635
+    }
+  },
+  {
+    "seed": 12,
+    "cold_s": 40.0,
+    "cpu": {
+      "p95_wait_s": 177,
+      "worker_seconds": 261.0,
+      "cost": 36410.8,
+      "slo_violation_rate": 0.9467570183930301
+    },
+    "queue": {
+      "p95_wait_s": 23,
+      "worker_seconds": 1095.0,
+      "cost": 6883.400000000001,
+      "slo_violation_rate": 0.9235237173281704
+    }
+  },
+  {
+    "seed": 13,
+    "cold_s": 10.0,
+    "cpu": {
+      "p95_wait_s": 122,
+      "worker_seconds": 206.0,
+      "cost": 19536.8,
+      "slo_violation_rate": 0.9395235186316433
+    },
+    "queue": {
+      "p95_wait_s": 3,
+      "worker_seconds": 490.0,
+      "cost": 547.2,
+      "slo_violation_rate": 0.1594379963347587
+    }
+  },
+  {
+    "seed": 13,
+    "cold_s": 40.0,
+    "cpu": {
+      "p95_wait_s": 122,
+      "worker_seconds": 206.0,
+      "cost": 19536.8,
+      "slo_violation_rate": 0.9395235186316433
+    },
+    "queue": {
+      "p95_wait_s": 19,
+      "worker_seconds": 1030.0,
+      "cost": 4466.0,
+      "slo_violation_rate": 0.902871105681124
+    }
+  }
+]
