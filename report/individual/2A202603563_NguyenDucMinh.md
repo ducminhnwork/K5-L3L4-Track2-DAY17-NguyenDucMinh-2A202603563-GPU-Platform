@@ -4,10 +4,10 @@
 
 - Họ và tên: Nguyễn Đức Minh
 - MSSV: 2A202603563
-- Lớp: (điền)
-- Email: (điền)
-- Link repo bài nộp: https://github.com/24022404/24022-K5-L3L4-Track2-DAY17-NguyenDucMinh-2A202603563-GPU-Platform
-- Ngày học Day17 theo lịch lớp: (điền theo LMS)
+- Lớp: L3-Track2
+- Email: 26ai.minhnd3@vinuni.edu.vn
+- Link repo bài nộp: https://github.com/ducminhnwork/K5-L3L4-Track2-DAY17-NguyenDucMinh-2A202603563-GPU-Platform
+- Ngày học Day17 theo lịch lớp: (xem LMS)
 - Môi trường S1 và laptop S2: S1 chạy trên **Kaggle** (Tesla T4, compute capability sm_75, torch 2.11.0+cu130, CUDA 13.0).
   S2 và S3 chạy trên **cùng phiên Kaggle** (4 CPU core, Python 3.13.16) vì máy cá nhân dùng Python 3.9 (< 3.11 yêu cầu).
 - Nguồn S1: **số đo GPU thật của mình** (không dùng fixture). `results/env.json` ghi dấu vân tay máy.
