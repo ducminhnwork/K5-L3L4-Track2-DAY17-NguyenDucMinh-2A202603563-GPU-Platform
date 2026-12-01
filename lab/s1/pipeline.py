@@ -31,7 +31,7 @@ CHANNELS_LAST = True     # tag channels-last    : NHWC memory layout
 AMP_FP16 = True          # tag amp-fp16         : autocast + GradScaler (train), half weights (inference)
 INFER_BATCH = 256          # tag infer-batch256   : images per inference batch
 PIN_MEMORY = True        # tag pin-memory       : page-locked host memory + non_blocking copies
-CUDNN_BENCHMARK = False   # tag cudnn-benchmark  : let cuDNN time its algorithms once
+CUDNN_BENCHMARK = True   # tag cudnn-benchmark  : let cuDNN time its algorithms once
 COMPILE_INFER = False     # tag compile          : torch.compile for inference (cold start grows)
 
 if CUDNN_BENCHMARK:
