@@ -1,0 +1,45 @@
+{
+  "n": 4,
+  "seconds": {
+    "w1/sequential": 3.3206466849999288,
+    "w1/threads": 3.298938635000013,
+    "w1/processes": null,
+    "w1/async": 3.3212432740000395,
+    "w2/sequential": 6.957781892000071,
+    "w2/threads": 3.3858808360000694,
+    "w2/processes": null,
+    "w2/async": 7.105858582999986,
+    "w3/sequential": 5.834662741999978,
+    "w3/threads": 1.4849504180000395,
+    "w3/processes": null,
+    "w3/async": null
+  },
+  "time": 1796136808.5554478,
+  "fingerprint": {
+    "python": "3.13.16",
+    "os": "Linux 6.18.55+",
+    "machine": "x86_64",
+    "cpu_count": 4,
+    "node_hash": "cb68c1c6d07c",
+    "time": 1796136808.5555754,
+    "nvidia_smi": {
+      "name": "Tesla T4",
+      "driver": "580.178.04",
+      "memory": "15360 MiB",
+      "uuid_hash": "e7d9586cc01e"
+    },
+    "torch": "2.11.0+cu130",
+    "torch_cuda": "13.0",
+    "torch_hip": null,
+    "cuda_available": true,
+    "gpu": "Tesla T4",
+    "capability": [
+      7,
+      5
+    ],
+    "cudnn": 92700,
+    "mps_available": false
+  },
+  "predictions_sha": "a9f05a4b6827fff4",
+  "predictions_mtime": 1796136766.630412
+}
