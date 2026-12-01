@@ -1,0 +1,6 @@
+# Section 2 · dự đoán ghi TRƯỚC `python run.py s2 matrix`. Không sửa sau khi đo.
+# n_workers = số core gợi ý bởi `check local` trên máy chạy (4 CPU). Speed-up = thời gian tuần tự / thời gian của cách chạy.
+n_workers: 4
+w1_route_cost:   {threads: 0.95, processes: 2.2, async: 1.0, why: "W1 là Python thuần nên giữ GIL: threads không chạy song song thật (~1×, hơi chậm vì đổi luồng). Processes mỗi cái có GIL riêng nên song song thật, nhưng mỗi process spawn phải import lại code (vài trăm ms) nên chỉ đạt khoảng một nửa số worker. Async không giúp vì việc CPU nằm trong coroutine chặn event loop."}
+w2_checksum:     {threads: 3.4, processes: 2.0, async: 1.0, why: "sha256 của hashlib nhả GIL khi băm khối 1 MB nên threads chạy song song thật, gần số worker. Processes cũng song song nhưng trả thêm chi phí spawn và pickle nên thấp hơn threads. Async chạy CPU trong event loop nên không nhanh hơn tuần tự."}
+w3_remote_call:  {threads: 3.8, processes: 3.0, async: 3.9, why: "W3 chỉ chờ socket 60 ms (IO-bound), chờ thì nhả GIL nên threads gần số worker. Async với Semaphore(n) cho n cuộc gọi chờ chồng lên nhau, gần n lần và rẻ nhất. Processes cũng dùng được nhưng phải trả chi phí spawn nên thấp hơn."}
